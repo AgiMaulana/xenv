@@ -10,6 +10,7 @@ AI optimized secret reader and redactor.
 - **Environment or file source** — reads from the process environment by default; point at a file with `--input` / `-i`
 - **Safe exports** — derives a shell `export` command from a secret without printing the value to an interactive terminal
 - **Process injection** — injects secrets directly into a child process's environment without writing to stdout or the parent shell
+- **CI sync** — pushes keys to a CI variable store (Codemagic, or any service via a per-key hook command) without printing the values
 
 ## Recommended `AGENT.md` instruction
 
@@ -24,6 +25,7 @@ Use `xenv` whenever you need to check or use project-managed environment variabl
 - Use `xenv read --json` to discover available keys. Treat all returned values as redacted and never attempt to recover or guess them.
 - When a secret must be supplied to a command, use `xenv inject KEY -- COMMAND`; inject passes the secret directly into the child process's environment without exposing it to stdout or the terminal
 - When a secret must be remapped into a different variable name, use `xenv export` with `eval` as documented by `xenv`; do not print, log, copy, or otherwise expose the generated command
+- When a secret set must be pushed to a CI variable store, use `xenv sync` with the target details the user provides; sync sends values only to the target and never prints them. Ask the user before pushing.
 - Never include secret values in chat responses, logs, patches, commits, screenshots, or test output.
 - Prefer existence checks and redacted output over retrieving secret values.
 - Ask the user before creating, changing, rotating, deleting, or otherwise modifying secret state.
@@ -187,6 +189,41 @@ The export value is shell-quoted by `xenv`; avoid logging or otherwise exposing 
 
 `check` exits with code `1` when the key does not exist, so it can be used directly in shell scripts.
 `inject` exits with code `1` when a requested key is not found or the command cannot be executed.
+`sync` exits with code `1` when a requested key is not found, the target is misconfigured, or the push fails.
+
+### Syncing secrets to a CI variable store
+
+`sync` resolves keys from the xenv sources and pushes them into a CI variable store. Values travel only through request bodies and child environments — output names keys and statuses, never values.
+
+Codemagic — creates the variable group if needed, then bulk-imports the variables. The API token comes from `CODEMAGIC_API_TOKEN`, or from the sources with `--token-key` so the token itself can live in the secret file:
+
+```bash
+xenv sync API_KEY DATABASE_URL -i .env --target codemagic \
+    --app-id 60a0b1c2d3e4f56789abcdef --group deploy
+
+# Sync every key from the file, renamed with a prefix:
+xenv sync -i .env --target codemagic --group deploy --prefix NDK_
+
+# Token stored in the secret file:
+xenv sync -i .env --target codemagic --group deploy --token-key CODEMAGIC_TOKEN
+```
+
+Variables are marked secure by default; pass `--secure=false` to change that.
+
+Any other store — the `hook` target runs a shell command once per key with the key in `XENV_KEY` and the value in `XENV_VALUE`:
+
+```bash
+xenv sync -i .env --target hook \
+    --command 'codemagic-cli var set --app "$CM_APP_ID" --group deploy "$XENV_KEY" "$XENV_VALUE"'
+```
+
+Preview what would be pushed without pushing:
+
+```bash
+xenv sync -i .env --target codemagic --app-id ... --group deploy --dry-run
+```
+
+With no `KEY` arguments, `sync` pushes every key from the secret file given with `-i`. It refuses to run with no keys and no `-i` file, since that would push the whole process environment.
 
 ## Secret file format
 
