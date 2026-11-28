@@ -32,7 +32,7 @@ error before starting the command.
 `,
 	Args: cobra.MinimumNArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		manager, err := newSourceManager()
+		manager, _, err := newSourceManager()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)

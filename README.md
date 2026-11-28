@@ -4,7 +4,7 @@ AI optimized secret reader and redactor.
 
 `xenv` lets AI agents and coding tools discover which secrets exist in your environment — key names and existence checks — without ever exposing their values.
 
-- **Redacted reads** — lists every variable with values replaced by `<redacted>`, from the process environment or a secret file
+- **Redacted reads** — lists every variable with values replaced by `<redacted>`, from the process environment or a secret file, and reports which source was read
 - **Safe existence checks** — reports `<available>` or `<not-exist>` instead of the value
 - **JSON output** — machine-friendly output for AI agents (`--json` / `-j`)
 - **Environment or file source** — reads from the process environment by default; point at a file with `--input` / `-i`
@@ -151,14 +151,17 @@ xenv check DATABASE_URL                      # from the process environment
 xenv -i .env.production check DATABASE_URL   # from a secret file
 ```
 
-Use JSON output for AI-friendly results:
+Use JSON output for AI-friendly results. The `source` field tells you exactly what was read — the literal `"environment"`, or the path of the secret file:
 
 ```bash
 xenv read --json
-# {"API_KEY":"<redacted>","DATABASE_URL":"<redacted>"}
+# {"keys":{"API_KEY":"<redacted>","DATABASE_URL":"<redacted>"},"source":"environment"}
+
+xenv -i .env.production read --json
+# {"keys":{"API_KEY":"<redacted>","DATABASE_URL":"<redacted>"},"source":".env.production"}
 
 xenv check DATABASE_URL --json
-# {"key":"DATABASE_URL","exists":true,"state":"available"}
+# {"exists":true,"key":"DATABASE_URL","source":"environment","state":"available"}
 ```
 
 Use a custom secret file:
@@ -167,7 +170,7 @@ Use a custom secret file:
 xenv -i .env.production read
 ```
 
-If the given file does not exist, `xenv` falls back to the process environment.
+If the given file does not exist, `xenv` warns on stderr and falls back to the process environment. The fallback is never silent: JSON output names the source it actually read, and plain `read` prints a `source:` note to stderr.
 
 Export a secret into another environment variable. The command refuses to print the generated command when stdout is an interactive terminal, so use it with `eval`:
 

@@ -20,7 +20,7 @@ var checkCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		keyToCheck := args[0]
 
-		manager, err := newSourceManager()
+		manager, activeSource, err := newSourceManager()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
@@ -37,6 +37,7 @@ var checkCmd = &cobra.Command{
 				"key":    keyToCheck,
 				"exists": exists,
 				"state":  state,
+				"source": activeSource,
 			})
 		} else {
 			fmt.Printf("%s=<%s>\n", keyToCheck, state)

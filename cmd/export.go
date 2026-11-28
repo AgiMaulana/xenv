@@ -18,7 +18,7 @@ var exportCmd = &cobra.Command{
 	Use:   "export",
 	Short: "Safely generate an export command for eval",
 	Run: func(cmd *cobra.Command, args []string) {
-		manager, err := newSourceManager()
+		manager, _, err := newSourceManager()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %s\n", err)
 			os.Exit(1)
