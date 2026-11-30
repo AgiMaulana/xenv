@@ -114,10 +114,31 @@ eval "$(xenv -i .env.production export -d DATABASE_URL -k APP_DATABASE_URL)"
 
 If the given file does not exist, `xenv` silently falls back to the process environment. That fallback is worth calling out, because it undercuts what `-i` looks like it guarantees: `xenv -i .env.production check DATABASE_URL` returning `available` does **not** prove the value came from `.env.production` — it may have come from the process environment because the file was missing. When the source must be unambiguous, confirm the file exists before trusting the result, and say so rather than assuming.
 
+### 6. Push keys to a CI variable store
+
+`sync` pushes keys from the sources into a CI variable store without printing values — output carries key names and statuses only. Ask the user before pushing: it creates or changes secret state on the target.
+
+Codemagic (creates the variable group if missing; token from `CODEMAGIC_API_TOKEN`, or from the sources with `--token-key`):
+
+```bash
+xenv sync API_KEY DATABASE_URL -i .env --target codemagic \
+    --app-id <app-id> --group deploy
+```
+
+Any other store with the `hook` target, which runs a shell command per key with the key in `XENV_KEY` and the value in `XENV_VALUE`:
+
+```bash
+xenv sync -i .env --target hook \
+    --command './push-var.sh "$XENV_KEY" "$XENV_VALUE"'
+```
+
+Preview with `--dry-run` (prints key names, runs nothing). Never echo `XENV_VALUE` from the hook command.
+
 ## Exit codes
 
 - `check` exits `1` when the key does not exist.
 - `inject` exits `1` when a requested key is missing or the command cannot be executed.
+- `sync` exits `1` when a requested key is missing, the target is misconfigured, or the push fails.
 
 Use these instead of parsing output when scripting.
 
