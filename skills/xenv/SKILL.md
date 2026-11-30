@@ -48,16 +48,16 @@ List every key with values redacted:
 
 ```bash
 xenv read --json
-# {"API_KEY":"<redacted>","DATABASE_URL":"<redacted>"}
+# {"keys":{"API_KEY":"<redacted>","DATABASE_URL":"<redacted>"},"source":"environment"}
 ```
 
-`--json` (`-j`) is the machine-friendly form; use it when parsing. Plain `xenv read` is fine for a quick human-facing look.
+The `source` field names what was actually read: the literal `"environment"` for the process environment, or the path of the secret file. Plain `xenv read` is fine for a quick human-facing look; it prints a `source:` note to stderr while keeping stdout as parseable `KEY=<redacted>` lines.
 
 ### 2. Check a single key
 
 ```bash
 xenv check DATABASE_URL --json
-# {"key":"DATABASE_URL","exists":true,"state":"available"}
+# {"exists":true,"key":"DATABASE_URL","source":"environment","state":"available"}
 ```
 
 `check` reports `<available>` or `<not-exist>` and exits `1` when the key is missing, so it works directly in shell conditionals.
@@ -112,7 +112,7 @@ xenv -i .env.production check DATABASE_URL
 eval "$(xenv -i .env.production export -d DATABASE_URL -k APP_DATABASE_URL)"
 ```
 
-If the given file does not exist, `xenv` silently falls back to the process environment. That fallback is worth calling out, because it undercuts what `-i` looks like it guarantees: `xenv -i .env.production check DATABASE_URL` returning `available` does **not** prove the value came from `.env.production` — it may have come from the process environment because the file was missing. When the source must be unambiguous, confirm the file exists before trusting the result, and say so rather than assuming.
+If the given file does not exist, `xenv` warns on stderr and falls back to the process environment. That fallback undercuts what `-i` looks like it guarantees: `xenv -i .env.production check DATABASE_URL` returning `available` does **not** prove the value came from `.env.production` — it may have come from the process environment because the file was missing. Always check the JSON `source` field (or the stderr `source:` note and fallback warning) before trusting the result.
 
 ### 6. Push keys to a CI variable store
 

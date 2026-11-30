@@ -16,9 +16,13 @@ func TestNewSourceManagerPrefersInputFile(t *testing.T) {
 	defer restoreInput()
 	t.Setenv("FROM_FILE", "from-env")
 
-	manager, err := newSourceManager()
+	manager, activeSource, err := newSourceManager()
 	if err != nil {
 		t.Fatalf("newSourceManager returned error: %v", err)
+	}
+
+	if activeSource != path {
+		t.Errorf("expected source %q, got %q", path, activeSource)
 	}
 
 	if val, found := manager.Lookup("FROM_FILE"); !found || val != "yes" {
@@ -31,9 +35,13 @@ func TestNewSourceManagerUsesSystemEnvironment(t *testing.T) {
 	defer restoreInput()
 	t.Setenv("XENV_SYSTEM_ONLY", "present")
 
-	manager, err := newSourceManager()
+	manager, activeSource, err := newSourceManager()
 	if err != nil {
 		t.Fatalf("newSourceManager returned error: %v", err)
+	}
+
+	if activeSource != sourceEnvironment {
+		t.Errorf("expected source %q, got %q", sourceEnvironment, activeSource)
 	}
 
 	if val, found := manager.Lookup("XENV_SYSTEM_ONLY"); !found || val != "present" {
@@ -46,9 +54,13 @@ func TestNewSourceManagerMissingFileFallsBackToSystem(t *testing.T) {
 	defer restoreInput()
 	t.Setenv("XENV_SYSTEM_ONLY", "present")
 
-	manager, err := newSourceManager()
+	manager, activeSource, err := newSourceManager()
 	if err != nil {
 		t.Fatalf("newSourceManager returned error: %v", err)
+	}
+
+	if activeSource != sourceEnvironment {
+		t.Errorf("expected source %q after fallback, got %q", sourceEnvironment, activeSource)
 	}
 
 	if _, found := manager.Lookup("XENV_SYSTEM_ONLY"); !found {
